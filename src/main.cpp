@@ -28,13 +28,12 @@ public:
     }
 };
 
-} // namespace
+}
 
 int main() {
     job_bot::JobTracker tracker;
     const char* storagePath = "seen_job_ids.txt";
 
-    // A missing first-run file is expected; persistence becomes available after saving.
     tracker.loadSeenIds(storagePath);
 
     SampleJobSource source;
