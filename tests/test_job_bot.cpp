@@ -1,3 +1,4 @@
+#include "job_bot/job_filter.hpp"
 #include "job_bot/job_formatter.hpp"
 #include "job_bot/job_pipeline.hpp"
 #include "job_bot/job_source.hpp"
@@ -24,7 +25,7 @@ private:
     std::vector<job_bot::JobListing> listings_;
 };
 
-} // namespace
+}
 
 int main() {
     const job_bot::JobListing listing{
@@ -66,21 +67,36 @@ int main() {
         "Apply: https://example.com/jobs/intern-001";
     assert(job_bot::formatJobAlert(listing) == expected);
 
-    // The source abstraction lets the pipeline be tested without network access.
     const job_bot::JobListing secondListing{
         "intern-002",
         "C++ Developer Intern",
         "Sample Systems",
         "https://example.com/jobs/intern-002"
     };
-    FakeJobSource source({listing, secondListing, listing, missingTitle});
-    const auto newJobs = job_bot::collectNewJobs(source, tracker);
+    const job_bot::JobListing thirdListing{
+        "intern-003",
+        "Marketing Intern",
+        "Example Company",
+        "https://example.com/jobs/intern-003"
+    };
+    FakeJobSource source({listing, secondListing, thirdListing, listing, missingTitle});
+
+    job_bot::JobFilter filter;
+    filter.includeKeywords = {"software", "c++"};
+    filter.excludeKeywords = {"senior"};
+
+    const auto newJobs = job_bot::collectNewJobs(source, tracker, filter);
     assert(newJobs.size() == 1);
     assert(newJobs.front().id == "intern-002");
     assert(tracker.getJobCount() == 2);
 
     FakeJobSource unchangedSource({listing, secondListing});
     assert(job_bot::collectNewJobs(unchangedSource, tracker).empty());
+
+    job_bot::JobFilter excludeFilter;
+    excludeFilter.excludeKeywords = {"engineering"};
+    assert(!job_bot::matchesJob(listing, excludeFilter));
+    assert(job_bot::matchesJob(secondListing, excludeFilter));
 
     const auto storagePath =
         std::filesystem::temp_directory_path() / "discord_job_bot_seen_ids_test.txt";
