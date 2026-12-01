@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(job_bot_core
+    src/job_filter.cpp
     src/job_tracker.cpp
     src/job_formatter.cpp
     src/job_pipeline.cpp
